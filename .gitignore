@@ -1,0 +1,22 @@
+# Maven
+target/
+
+# Java
+*.class
+
+# Eclipse
+.project
+.classpath
+.settings/
+.metadata/
+
+# IntelliJ
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.dbtarget/
