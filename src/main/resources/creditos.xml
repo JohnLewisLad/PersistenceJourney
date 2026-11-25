@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sustituir Alumno1, Alumno2 y Alumno3 por los nombres reales. -->
+<creditos>
+    <seccion nombre="Dirección">
+        <persona>Profesor</persona>
+    </seccion>
+    <seccion nombre="Desarrollo y programación">
+        <persona>Alumno1</persona>
+        <persona>Alumno2</persona>
+        <persona>Alumno3</persona>
+    </seccion>
+    <seccion nombre="Diseño del juego">
+        <persona>Alumno1</persona>
+        <persona>Alumno2</persona>
+        <persona>Alumno3</persona>
+    </seccion>
+    <seccion nombre="Guion y narrativa">
+        <persona>Alumno1</persona>
+        <persona>Alumno2</persona>
+        <persona>Alumno3</persona>
+    </seccion>
+    <seccion nombre="Testing y control de calidad">
+        <persona>Alumno1</persona>
+        <persona>Alumno2</persona>
+        <persona>Alumno3</persona>
+    </seccion>
+    <seccion nombre="Documentación">
+        <persona>Alumno1</persona>
+        <persona>Alumno2</persona>
+        <persona>Alumno3</persona>
+    </seccion>
+</creditos>

@@ -9,5 +9,6 @@ Proyecto Java de consola `es.dam:persistencejourney`: Maven + OpenJDK 21 (verifi
 - Toda entrada/salida de consola va por `view/Consola`; no instanciar `Scanner` en otras clases. La vista solo muestra y lee, el controlador decide y `app` compone.
 - Fase 1 implementada: `Main`, `app/Aplicacion`, `view/Consola`, `view/MenuPrincipalView`, `controller/MenuPrincipalController`.
 - Fase 2 implementada: seis entidades en `model/entity` (`Partida`, `Escena`, `Opcion`, `Personaje`, `Objeto`, `Inventario`), IDs `long` positivos sin generación automática; `Inventario` acumula cantidades por ID. El modelo no depende de la UI ni de persistencia.
-- Sin dependencias externas ni pruebas aún; JUnit, Jackson, JDOM2 y el driver JDBC se añadirán en fases posteriores, cuando se soliciten.
+- Fase 2.5: créditos en `src/main/resources/creditos.xml` con JDOM2: `persistence/xml/CreditosXMLParser`, `service/CreditosService`, `controller/CreditosController`, `view/CreditosView` y `exception/CreditosException`. La opción 4 del menú ya no está pendiente.
+- Única dependencia: JDOM2 2.0.6.1 para los créditos; JUnit, Jackson y el driver JDBC se añadirán cuando se soliciten. Sin pruebas aún.
 - Español en comentarios y explicaciones.

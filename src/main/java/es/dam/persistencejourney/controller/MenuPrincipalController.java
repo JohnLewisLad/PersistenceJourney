@@ -8,9 +8,11 @@ import es.dam.persistencejourney.view.MenuPrincipalView;
 public class MenuPrincipalController {
 
     private final MenuPrincipalView vista;
+    private final CreditosController creditosController;
 
-    public MenuPrincipalController(MenuPrincipalView vista) {
+    public MenuPrincipalController(MenuPrincipalView vista, CreditosController creditosController) {
         this.vista = vista;
+        this.creditosController = creditosController;
     }
 
     public void ejecutar() {
@@ -37,7 +39,7 @@ public class MenuPrincipalController {
                 vista.mostrarMensaje("Configuración: pendiente de implementar.");
                 return false;
             case "4":
-                vista.mostrarMensaje("Créditos: pendiente de implementar.");
+                creditosController.mostrar();
                 return false;
             case "5":
                 vista.mostrarMensaje("Saliendo de PersistenceJourney.");
