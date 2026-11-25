@@ -1,6 +1,6 @@
 # PersistenceJourney
 
-Novela interactiva de consola escrita en Java. Proyecto educativo: la arquitectura y el diseño los define el usuario y se implementan por fases.
+Novela interactiva de consola escrita en Java. Proyecto educativo: la arquitectura viene predefinida y el alumno practica, pro fases, con diferentes tipos de persitencia de datos. EL objetivo es adquirir resultados de aprendizaje del modulo de Acceso a Datos de DAM (IFC32).
 
 ## Estado actual
 
