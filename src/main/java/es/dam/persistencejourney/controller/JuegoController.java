@@ -1,0 +1,221 @@
+package es.dam.persistencejourney.controller;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import es.dam.persistencejourney.exception.TraduccionException;
+import es.dam.persistencejourney.model.condition.Condicion;
+import es.dam.persistencejourney.model.entity.Efecto;
+import es.dam.persistencejourney.model.entity.Escena;
+import es.dam.persistencejourney.model.entity.EscenaTexto;
+import es.dam.persistencejourney.model.entity.Idioma;
+import es.dam.persistencejourney.model.entity.Opcion;
+import es.dam.persistencejourney.model.entity.OpcionTexto;
+import es.dam.persistencejourney.model.entity.Partida;
+import es.dam.persistencejourney.model.entity.Personaje;
+import es.dam.persistencejourney.model.entity.Reputacion;
+import es.dam.persistencejourney.view.JuegoView;
+
+/**
+ * Controla el bucle de juego: escena actual, opciones, efectos y transiciones.
+ */
+public class JuegoController {
+
+    private static final long DIFICULTAD_FACIL_ID = 1L;
+
+    private final JuegoView vista;
+    private final Map<Long, Escena> escenas;
+
+    public JuegoController(JuegoView vista, Map<Long, Escena> escenas) {
+        if (vista == null || escenas == null) {
+            throw new IllegalArgumentException("La vista y el catálogo de escenas son obligatorios.");
+        }
+        this.vista = vista;
+        this.escenas = new HashMap<>(escenas);
+    }
+
+    public void jugar(Partida partida, Idioma idioma) {
+        if (partida == null || idioma == null) {
+            throw new IllegalArgumentException("La partida y el idioma son obligatorios.");
+        }
+
+        Escena escena = escenas.get(partida.getIdEscenaActual());
+        while (true) {
+            if (escena == null) {
+                vista.mostrarError("No existe la escena actual " + partida.getIdEscenaActual() + ".");
+                return;
+            }
+
+            List<Opcion> opciones = escena.getOpciones();
+            Idioma idiomaEscena;
+            try {
+                idiomaEscena = elegirIdiomaEscena(escena, opciones, idioma);
+            } catch (TraduccionException e) {
+                vista.mostrarError(e.getMessage());
+                return;
+            }
+
+            if (!mostrarEscena(partida, escena, idiomaEscena)) {
+                return;
+            }
+
+            if (opciones.isEmpty()) {
+                vista.mostrarFin();
+                return;
+            }
+
+            List<JuegoView.OpcionMostrada> opcionesMostradas = prepararOpciones(partida, opciones, idiomaEscena);
+            if (opcionesMostradas == null) {
+                return;
+            }
+            vista.mostrarOpciones(opcionesMostradas);
+
+            int seleccion = leerSeleccion(opciones.size());
+            if (seleccion < 0) {
+                return;
+            }
+
+            Opcion elegida = opciones.get(seleccion - 1);
+            partida.registrarOpcionElegida(elegida.getId());
+            aplicarEfectos(partida, elegida);
+
+            long idSiguiente = elegida.getDestino().getIdEscenaDestino();
+            partida.setIdEscenaActual(idSiguiente);
+            escena = escenas.get(idSiguiente);
+        }
+    }
+
+    private Idioma elegirIdiomaEscena(Escena escena, List<Opcion> opciones, Idioma idioma)
+            throws TraduccionException {
+        if (traduccionesCompletas(escena, opciones, idioma)) {
+            return idioma;
+        }
+
+        if (!mismoIdioma(idioma, Idioma.ESPANOL)
+                && traduccionesCompletas(escena, opciones, Idioma.ESPANOL)) {
+            return Idioma.ESPANOL;
+        }
+
+        throw new TraduccionException("No hay traducción completa para la escena " + escena.getId()
+                + " en el idioma " + idioma.getCodigo() + " ni en español.");
+    }
+
+    private boolean traduccionesCompletas(Escena escena, List<Opcion> opciones, Idioma idioma) {
+        if (!escena.tieneTraduccion(idioma)) {
+            return false;
+        }
+        for (Opcion opcion : opciones) {
+            if (!opcion.tieneTraduccion(idioma)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean mismoIdioma(Idioma primero, Idioma segundo) {
+        return primero != null && segundo != null && primero.getId() == segundo.getId();
+    }
+
+    private boolean mostrarEscena(Partida partida, Escena escena, Idioma idioma) {
+        vista.mostrarEstado(partida.getPersonaje());
+        try {
+            EscenaTexto texto = escena.obtenerTraduccion(idioma);
+            vista.mostrarEscena(texto.getTitulo(), texto.getDescripcion());
+        } catch (TraduccionException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        }
+
+        partida.registrarEscenaVista(escena.getId());
+        return true;
+    }
+
+    private List<JuegoView.OpcionMostrada> prepararOpciones(Partida partida, List<Opcion> opciones,
+                                                            Idioma idioma) {
+        List<JuegoView.OpcionMostrada> mostradas = new ArrayList<>();
+        boolean mostrarAyuda = partida.getDificultad().getId() == DIFICULTAD_FACIL_ID;
+
+        for (int i = 0; i < opciones.size(); i++) {
+            Opcion opcion = opciones.get(i);
+            try {
+                OpcionTexto texto = opcion.obtenerTraduccion(idioma);
+                String ayuda = mostrarAyuda ? texto.getAyuda() : null;
+                mostradas.add(new JuegoView.OpcionMostrada(i + 1, texto.getDescripcion(), ayuda));
+            } catch (TraduccionException e) {
+                vista.mostrarError(e.getMessage());
+                return null;
+            }
+        }
+
+        return mostradas;
+    }
+
+    private int leerSeleccion(int totalOpciones) {
+        while (true) {
+            String entrada = vista.leerOpcion();
+            if (entrada == null) {
+                return -1;
+            }
+
+            try {
+                int seleccion = Integer.parseInt(entrada);
+                if (seleccion >= 1 && seleccion <= totalOpciones) {
+                    return seleccion;
+                }
+            } catch (NumberFormatException e) {
+                // Se informa del mismo modo que una opción fuera de rango.
+            }
+
+            vista.mostrarMensaje("Opción no válida. Introduce un número entre 1 y " + totalOpciones + ".");
+        }
+    }
+
+    private void aplicarEfectos(Partida partida, Opcion opcion) {
+        for (Efecto efecto : opcion.getEfectos()) {
+            aplicarEfecto(partida, efecto);
+        }
+    }
+
+    private void aplicarEfecto(Partida partida, Efecto efecto) {
+        Personaje personaje = partida.getPersonaje();
+        Condicion condicion = personaje.getCondicion();
+        boolean cambioCondicion = false;
+
+        if (efecto.getObjeto() != null) {
+            int valor = efecto.getValor();
+            if (valor > 0) {
+                for (int i = 0; i < valor; i++) {
+                    personaje.getInventario().anadir(efecto.getObjeto());
+                    partida.registrarObjetoRecogido();
+                }
+            } else if (valor < 0) {
+                for (int i = 0; i < -valor; i++) {
+                    personaje.getInventario().eliminar(efecto.getObjeto().getId());
+                }
+            }
+        }
+
+        if (efecto.getReputacion() != null) {
+            Reputacion actual = condicion.getReputacion();
+            if (actual == null || actual.getId() != efecto.getReputacion().getId()) {
+                condicion.setReputacion(efecto.getReputacion());
+                cambioCondicion = true;
+            }
+        }
+
+        if (efecto.getObjeto() == null && efecto.getReputacion() == null) {
+            int saludAnterior = condicion.getSalud();
+            int saludNueva = Math.max(0, saludAnterior + efecto.getValor());
+            if (saludNueva != saludAnterior) {
+                condicion.setSalud(saludNueva);
+                cambioCondicion = true;
+            }
+        }
+
+        if (cambioCondicion) {
+            partida.registrarCambioCondicion();
+        }
+    }
+}

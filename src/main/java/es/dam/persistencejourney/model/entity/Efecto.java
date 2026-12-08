@@ -21,6 +21,10 @@ public class Efecto {
         this.valor = valor;
     }
 
+    public Efecto(TipoEfecto tipoEfecto, int valor) {
+        this(tipoEfecto, null, null, valor);
+    }
+
     public Efecto(TipoEfecto tipoEfecto, Objeto objeto, int valor) {
         this(tipoEfecto, objeto, null, valor);
     }

@@ -4,42 +4,44 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import es.dam.persistencejourney.exception.TraduccionException;
+
 /**
- * Escena narrativa con su tipo y sus opciones.
+ * Escena narrativa con sus traducciones, su tipo y sus opciones.
  */
 public class Escena {
 
     private final long id;
-    private String titulo;
-    private String texto;
     private TipoEscena tipoEscena;
+    private final List<EscenaTexto> traducciones;
     private final List<Opcion> opciones;
 
-    public Escena(long id, String titulo, String texto, TipoEscena tipoEscena) {
-        this(id, titulo, texto, tipoEscena, List.of());
+    public Escena(long id, TipoEscena tipoEscena) {
+        this(id, tipoEscena, List.of(), List.of());
     }
 
-    public Escena(long id, String titulo, String texto, TipoEscena tipoEscena, List<Opcion> opciones) {
+    public Escena(long id, TipoEscena tipoEscena, List<EscenaTexto> traducciones, List<Opcion> opciones) {
         if (id <= 0) {
             throw new IllegalArgumentException("El identificador de la escena debe ser positivo.");
-        }
-        if (titulo == null || titulo.isBlank()) {
-            throw new IllegalArgumentException("El título de la escena es obligatorio.");
-        }
-        if (texto == null || texto.isBlank()) {
-            throw new IllegalArgumentException("El texto de la escena es obligatorio.");
         }
         if (tipoEscena == null) {
             throw new IllegalArgumentException("El tipo de escena es obligatorio.");
         }
-        if (opciones == null) {
-            throw new IllegalArgumentException("La colección de opciones es obligatoria.");
+        if (traducciones == null || opciones == null) {
+            throw new IllegalArgumentException("Las colecciones de la escena son obligatorias.");
+        }
+        for (Opcion opcion : opciones) {
+            if (opcion == null) {
+                throw new IllegalArgumentException("Las opciones no pueden ser nulas.");
+            }
         }
 
         this.id = id;
-        this.titulo = titulo;
-        this.texto = texto;
         this.tipoEscena = tipoEscena;
+        this.traducciones = new ArrayList<>();
+        for (EscenaTexto traduccion : traducciones) {
+            anadirTraduccion(traduccion);
+        }
         this.opciones = new ArrayList<>(opciones);
     }
 
@@ -47,34 +49,16 @@ public class Escena {
         return id;
     }
 
-    public String getTitulo() {
-        return titulo;
-    }
-
-    public String getTexto() {
-        return texto;
-    }
-
     public TipoEscena getTipoEscena() {
         return tipoEscena;
     }
 
+    public List<EscenaTexto> getTraducciones() {
+        return Collections.unmodifiableList(new ArrayList<>(traducciones));
+    }
+
     public List<Opcion> getOpciones() {
         return Collections.unmodifiableList(new ArrayList<>(opciones));
-    }
-
-    public void setTitulo(String titulo) {
-        if (titulo == null || titulo.isBlank()) {
-            throw new IllegalArgumentException("El título de la escena es obligatorio.");
-        }
-        this.titulo = titulo;
-    }
-
-    public void setTexto(String texto) {
-        if (texto == null || texto.isBlank()) {
-            throw new IllegalArgumentException("El texto de la escena es obligatorio.");
-        }
-        this.texto = texto;
     }
 
     public void setTipoEscena(TipoEscena tipoEscena) {
@@ -84,10 +68,62 @@ public class Escena {
         this.tipoEscena = tipoEscena;
     }
 
+    public void anadirTraduccion(EscenaTexto traduccion) {
+        if (traduccion == null) {
+            throw new IllegalArgumentException("La traducción es obligatoria.");
+        }
+        if (buscarTraduccion(traduccion.getIdioma()) != null) {
+            throw new IllegalArgumentException("La escena ya tiene una traducción para el idioma "
+                    + traduccion.getIdioma().getCodigo() + ".");
+        }
+        traducciones.add(traduccion);
+    }
+
+    public boolean tieneTraduccion(Idioma idioma) {
+        if (idioma == null) {
+            throw new IllegalArgumentException("El idioma es obligatorio.");
+        }
+        return buscarTraduccion(idioma) != null;
+    }
+
+    public EscenaTexto obtenerTraduccion(Idioma idioma) throws TraduccionException {
+        if (idioma == null) {
+            throw new IllegalArgumentException("El idioma es obligatorio.");
+        }
+
+        EscenaTexto traduccion = buscarTraduccion(idioma);
+        if (traduccion != null) {
+            return traduccion;
+        }
+
+        if (!mismoIdioma(idioma, Idioma.ESPANOL)) {
+            traduccion = buscarTraduccion(Idioma.ESPANOL);
+            if (traduccion != null) {
+                return traduccion;
+            }
+        }
+
+        throw new TraduccionException("No hay traducción disponible para la escena " + id
+                + " en el idioma " + idioma.getCodigo() + " ni en español.");
+    }
+
     public void anadirOpcion(Opcion opcion) {
         if (opcion == null) {
             throw new IllegalArgumentException("La opción es obligatoria.");
         }
         opciones.add(opcion);
+    }
+
+    private EscenaTexto buscarTraduccion(Idioma idioma) {
+        for (EscenaTexto traduccion : traducciones) {
+            if (mismoIdioma(traduccion.getIdioma(), idioma)) {
+                return traduccion;
+            }
+        }
+        return null;
+    }
+
+    private boolean mismoIdioma(Idioma primero, Idioma segundo) {
+        return primero != null && segundo != null && primero.getId() == segundo.getId();
     }
 }
