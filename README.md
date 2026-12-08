@@ -5,9 +5,10 @@ Novela interactiva de consola escrita en Java. Proyecto educativo: la arquitectu
 ## Estado actual
 
 - Fase 1: aplicación de consola con menú principal (`view`, `controller`, `app`).
-- Fase 2: modelo de dominio narrativo en `es.dam.persistencejourney.model.entity` (`Partida`, `Escena`, `Opcion`, `Personaje`, `Objeto`, `Inventario`). Los identificadores son `long` positivos y el inventario acumula cantidades por objeto.
+- Fase 2: modelo de dominio narrativo en `es.dam.persistencejourney.model`. Entidades: `Partida`, `Dificultad`, `Personaje`, `Escena`, `Opcion`, `Destino`, `Efecto`, `Historial`, `Inventario`, `Objeto`, `Reputacion`, `TipoEscena` y `TipoEfecto`; `Condicion` está en `model.condition`. Los identificadores son `long` positivos y el inventario acumula cantidades por objeto.
+- El personaje jugador tiene un identificador único, nombre, género, una característica predominante (`model.enums.Caracteristica`: fuerza, agilidad, inteligencia, carisma, resistencia o suerte), inventario y condición (salud y reputación). El género y la característica son meramente descriptivos. La partida referencia dificultad, personaje, escena actual e historial, y cuenta escenas vistas, opciones elegidas, objetos recogidos y cambios de condición. Cada opción tiene un destino obligatorio y una lista de efectos; los efectos solo describen datos, no se ejecutan.
 - Fase 2.5: créditos leídos de `src/main/resources/creditos.xml` con JDOM2 (`CreditosXMLParser`, `CreditosService`, `CreditosController`, `CreditosView`); opción 4 del menú finalizada.
-- Aún no hay base de datos, DAO ni persistencia de partidas; tampoco hay condiciones ni efectos.
+- Aún no hay base de datos, DAO ni persistencia de partidas; las condiciones y efectos son datos del modelo, sin lógica de aplicación.
 
 ## Requisitos
 
@@ -27,7 +28,7 @@ Para completar los créditos, edita `src/main/resources/creditos.xml`; los valor
 
 ## Estructura prevista
 
-Paquete raíz `es.dam.persistencejourney`: `app`, `config`, `model/{entity,condition,enums}`, `view`, `controller`, `service`, `dao`, `persistence/{database,json,binary,xml}`, `exception`. Solo se crean los elementos de la fase en curso.
+Paquete raíz `es.dam.persistencejourney`: `app`, `config`, `model/{entity,condition,enums}`, `view`, `controller`, `service`, `dao`, `persistence/{database,json,binary,xml}`, `exception`. Solo se crean los elementos de la fase en curso. Los tipos de escena y de efecto se modelan como entidades, no como enums.
 
 ## Licencia
 

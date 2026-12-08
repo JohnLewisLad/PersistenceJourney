@@ -1,12 +1,8 @@
 package es.dam.persistencejourney.model.entity;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Estado de una partida de la novela interactiva.
@@ -14,75 +10,103 @@ import java.util.Set;
 public class Partida {
 
     private final long id;
-    private String nombreJugador;
+    private Dificultad dificultad;
+    private Personaje personaje;
     private long idEscenaActual;
-    private final Inventario inventario;
+    private final Historial historial;
     private final Map<String, Integer> variables;
-    private final Set<String> eventosCompletados;
-    private final List<String> historialDecisiones;
+    private int escenasVistas;
+    private int opcionesElegidas;
+    private int objetosRecogidos;
+    private int cambiosCondiciones;
 
-    public Partida(long id, String nombreJugador, long idEscenaActual) {
-        this(id, nombreJugador, idEscenaActual, new Inventario(), Map.of(), Set.of(), List.of());
+    public Partida(long id, Dificultad dificultad, Personaje personaje, long idEscenaActual) {
+        this(id, dificultad, personaje, idEscenaActual, new Historial(), Map.of(), 0, 0, 0, 0);
     }
 
-    public Partida(long id, String nombreJugador, long idEscenaActual, Inventario inventario,
-                   Map<String, Integer> variables, Set<String> eventosCompletados,
-                   List<String> historialDecisiones) {
+    public Partida(long id, Dificultad dificultad, Personaje personaje, long idEscenaActual,
+                   Historial historial, Map<String, Integer> variables, int escenasVistas,
+                   int opcionesElegidas, int objetosRecogidos, int cambiosCondiciones) {
         if (id <= 0) {
             throw new IllegalArgumentException("El identificador de la partida debe ser positivo.");
+        }
+        if (dificultad == null || personaje == null) {
+            throw new IllegalArgumentException("La dificultad y el personaje son obligatorios.");
         }
         if (idEscenaActual <= 0) {
             throw new IllegalArgumentException("El identificador de la escena actual debe ser positivo.");
         }
-        if (nombreJugador == null || nombreJugador.isBlank()) {
-            throw new IllegalArgumentException("El nombre del jugador es obligatorio.");
+        if (historial == null || variables == null) {
+            throw new IllegalArgumentException("El historial y las variables son obligatorios.");
         }
-        if (inventario == null || variables == null || eventosCompletados == null || historialDecisiones == null) {
-            throw new IllegalArgumentException("El inventario y las colecciones son obligatorios.");
+        if (escenasVistas < 0 || opcionesElegidas < 0 || objetosRecogidos < 0 || cambiosCondiciones < 0) {
+            throw new IllegalArgumentException("Los contadores de la partida no pueden ser negativos.");
         }
 
         this.id = id;
-        this.nombreJugador = nombreJugador;
+        this.dificultad = dificultad;
+        this.personaje = personaje;
         this.idEscenaActual = idEscenaActual;
-        this.inventario = inventario;
+        this.historial = historial;
         this.variables = new HashMap<>(variables);
-        this.eventosCompletados = new HashSet<>(eventosCompletados);
-        this.historialDecisiones = new ArrayList<>(historialDecisiones);
+        this.escenasVistas = escenasVistas;
+        this.opcionesElegidas = opcionesElegidas;
+        this.objetosRecogidos = objetosRecogidos;
+        this.cambiosCondiciones = cambiosCondiciones;
     }
 
     public long getId() {
         return id;
     }
 
-    public String getNombreJugador() {
-        return nombreJugador;
+    public Dificultad getDificultad() {
+        return dificultad;
+    }
+
+    public Personaje getPersonaje() {
+        return personaje;
     }
 
     public long getIdEscenaActual() {
         return idEscenaActual;
     }
 
-    public Inventario getInventario() {
-        return inventario;
+    public Historial getHistorial() {
+        return historial;
     }
 
     public Map<String, Integer> getVariables() {
         return Collections.unmodifiableMap(new HashMap<>(variables));
     }
 
-    public Set<String> getEventosCompletados() {
-        return Collections.unmodifiableSet(new HashSet<>(eventosCompletados));
+    public int getEscenasVistas() {
+        return escenasVistas;
     }
 
-    public List<String> getHistorialDecisiones() {
-        return Collections.unmodifiableList(new ArrayList<>(historialDecisiones));
+    public int getOpcionesElegidas() {
+        return opcionesElegidas;
     }
 
-    public void setNombreJugador(String nombreJugador) {
-        if (nombreJugador == null || nombreJugador.isBlank()) {
-            throw new IllegalArgumentException("El nombre del jugador es obligatorio.");
+    public int getObjetosRecogidos() {
+        return objetosRecogidos;
+    }
+
+    public int getCambiosCondiciones() {
+        return cambiosCondiciones;
+    }
+
+    public void setDificultad(Dificultad dificultad) {
+        if (dificultad == null) {
+            throw new IllegalArgumentException("La dificultad es obligatoria.");
         }
-        this.nombreJugador = nombreJugador;
+        this.dificultad = dificultad;
+    }
+
+    public void setPersonaje(Personaje personaje) {
+        if (personaje == null) {
+            throw new IllegalArgumentException("El personaje es obligatorio.");
+        }
+        this.personaje = personaje;
     }
 
     public void setIdEscenaActual(long idEscenaActual) {
@@ -102,14 +126,22 @@ public class Partida {
         return variables.getOrDefault(nombre, 0);
     }
 
-    public void marcarEventoCompletado(String idEvento) {
-        validarTexto(idEvento, "El identificador del evento es obligatorio.");
-        eventosCompletados.add(idEvento);
+    public void registrarEscenaVista(long idEscena) {
+        historial.registrarEscenaVista(idEscena);
+        escenasVistas++;
     }
 
-    public void registrarDecision(String decision) {
-        validarTexto(decision, "La decisión es obligatoria.");
-        historialDecisiones.add(decision);
+    public void registrarOpcionElegida(long idOpcion) {
+        historial.registrarOpcionElegida(idOpcion);
+        opcionesElegidas++;
+    }
+
+    public void registrarObjetoRecogido() {
+        objetosRecogidos++;
+    }
+
+    public void registrarCambioCondicion() {
+        cambiosCondiciones++;
     }
 
     private void validarTexto(String texto, String mensaje) {

@@ -5,21 +5,21 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Escena narrativa con sus opciones y personajes presentes.
+ * Escena narrativa con su tipo y sus opciones.
  */
 public class Escena {
 
     private final long id;
     private String titulo;
     private String texto;
+    private TipoEscena tipoEscena;
     private final List<Opcion> opciones;
-    private final List<Personaje> personajes;
 
-    public Escena(long id, String titulo, String texto) {
-        this(id, titulo, texto, List.of(), List.of());
+    public Escena(long id, String titulo, String texto, TipoEscena tipoEscena) {
+        this(id, titulo, texto, tipoEscena, List.of());
     }
 
-    public Escena(long id, String titulo, String texto, List<Opcion> opciones, List<Personaje> personajes) {
+    public Escena(long id, String titulo, String texto, TipoEscena tipoEscena, List<Opcion> opciones) {
         if (id <= 0) {
             throw new IllegalArgumentException("El identificador de la escena debe ser positivo.");
         }
@@ -29,15 +29,18 @@ public class Escena {
         if (texto == null || texto.isBlank()) {
             throw new IllegalArgumentException("El texto de la escena es obligatorio.");
         }
-        if (opciones == null || personajes == null) {
-            throw new IllegalArgumentException("Las colecciones de la escena son obligatorias.");
+        if (tipoEscena == null) {
+            throw new IllegalArgumentException("El tipo de escena es obligatorio.");
+        }
+        if (opciones == null) {
+            throw new IllegalArgumentException("La colección de opciones es obligatoria.");
         }
 
         this.id = id;
         this.titulo = titulo;
         this.texto = texto;
+        this.tipoEscena = tipoEscena;
         this.opciones = new ArrayList<>(opciones);
-        this.personajes = new ArrayList<>(personajes);
     }
 
     public long getId() {
@@ -52,12 +55,12 @@ public class Escena {
         return texto;
     }
 
-    public List<Opcion> getOpciones() {
-        return Collections.unmodifiableList(new ArrayList<>(opciones));
+    public TipoEscena getTipoEscena() {
+        return tipoEscena;
     }
 
-    public List<Personaje> getPersonajes() {
-        return Collections.unmodifiableList(new ArrayList<>(personajes));
+    public List<Opcion> getOpciones() {
+        return Collections.unmodifiableList(new ArrayList<>(opciones));
     }
 
     public void setTitulo(String titulo) {
@@ -74,17 +77,17 @@ public class Escena {
         this.texto = texto;
     }
 
+    public void setTipoEscena(TipoEscena tipoEscena) {
+        if (tipoEscena == null) {
+            throw new IllegalArgumentException("El tipo de escena es obligatorio.");
+        }
+        this.tipoEscena = tipoEscena;
+    }
+
     public void anadirOpcion(Opcion opcion) {
         if (opcion == null) {
             throw new IllegalArgumentException("La opción es obligatoria.");
         }
         opciones.add(opcion);
-    }
-
-    public void anadirPersonaje(Personaje personaje) {
-        if (personaje == null) {
-            throw new IllegalArgumentException("El personaje es obligatorio.");
-        }
-        personajes.add(personaje);
     }
 }
