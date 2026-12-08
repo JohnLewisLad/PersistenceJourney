@@ -10,7 +10,7 @@ Novela interactiva de consola escrita en Java. Proyecto educativo: la arquitectu
 - Cada escena tiene un tipo, una lista de traducciones (`EscenaTexto` con título y descripción por `Idioma`) y una lista de opciones. Cada opción tiene un destino obligatorio, una lista de efectos y una lista de traducciones (`OpcionTexto` con descripción y ayuda por idioma). `JuegoController` aplica los efectos, registra el historial y actualiza los contadores.
 - Fase 2.5: créditos leídos de `src/main/resources/creditos.xml` con JDOM2 (`CreditosXMLParser`, `CreditosService`, `CreditosController`, `CreditosView`); opción 4 del menú finalizada.
 - Textos y ayudas: `JuegoController` recibe la partida y el idioma, selecciona un único idioma por escena con respaldo al español y lanza `TraduccionException` si falta la traducción. Muestra la ayuda en dificultad FÁCIL (ID 1) y la oculta en DIFÍCIL (ID 2); `JuegoView` solo representa lo recibido. Quedan pendientes los controles de disponibilidad de opciones y destino alternativo según condición e inventario: de momento se muestran todas las opciones y se sigue `Destino`.
-- Aún no hay base de datos, DAO ni persistencia de partidas; la configuración de idioma mediante `configuracion.json` (JDOM2) queda para una fase posterior.
+- Aún no hay base de datos, DAO ni persistencia de partidas. La configuración de idioma mediante `configuracion.json` se gestionará con FasterXML Jackson en una fase posterior; al arrancar, si el fichero no existe se generará con los valores por defecto: dificultad FÁCIL e idioma ES (Español).
 
 ## Requisitos
 
