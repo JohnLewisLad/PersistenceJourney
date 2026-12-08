@@ -58,7 +58,7 @@ public class JuegoView {
     }
 
     public String leerOpcion() {
-        consola.mostrar("Elige una opción:");
+        consola.mostrar("Elige una opción (P para pausa):");
         String linea = consola.leerLinea();
         return linea == null ? null : linea.trim();
     }

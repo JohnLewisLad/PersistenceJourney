@@ -10,7 +10,18 @@ Novela interactiva de consola escrita en Java. Proyecto educativo: la arquitectu
 - Cada escena tiene un tipo, una lista de traducciones (`EscenaTexto` con título y descripción por `Idioma`) y una lista de opciones. Cada opción tiene un destino obligatorio, una lista de efectos y una lista de traducciones (`OpcionTexto` con descripción y ayuda por idioma). `JuegoController` aplica los efectos, registra el historial y actualiza los contadores.
 - Fase 2.5: créditos leídos de `src/main/resources/creditos.xml` con JDOM2 (`CreditosXMLParser`, `CreditosService`, `CreditosController`, `CreditosView`); opción 4 del menú finalizada.
 - Textos y ayudas: `JuegoController` recibe la partida y el idioma, selecciona un único idioma por escena con respaldo al español y lanza `TraduccionException` si falta la traducción. Muestra la ayuda en dificultad FÁCIL (ID 1) y la oculta en DIFÍCIL (ID 2); `JuegoView` solo representa lo recibido. Quedan pendientes los controles de disponibilidad de opciones y destino alternativo según condición e inventario: de momento se muestran todas las opciones y se sigue `Destino`.
+- Flujo jugable y menús: "Nueva partida" recoge dificultad, nombre, género y característica y crea un personaje con salud 100 y reputación NORMAL (valores iniciales provisionales) y una partida en memoria a partir del catálogo de `PartidaService`. `JuegoController` devuelve `PAUSA`, `FIN` o `SALIR`, y la pausa se solicita escribiendo `P` y Enter en el prompt de opciones. El menú de pausa permite reanudar la misma partida (sin contar dos veces la escena), guardar (pendiente), abrir configuración o abandonar y volver al menú principal (interpretación de "Salir"). `ConfiguracionService` mantiene en memoria el idioma y la dificultad por defecto (ES y FÁCIL); el menú de configuración solo cambia el idioma. El menú de carga enumera los archivos `partidas/*.sav` sin cargarlos todavía.
 - Aún no hay base de datos, DAO ni persistencia de partidas. La configuración de idioma mediante `configuracion.json` se gestionará con FasterXML Jackson en una fase posterior; al arrancar, si el fichero no existe se generará con los valores por defecto: dificultad FÁCIL e idioma ES (Español).
+
+## Datos provisionales hardcodeados
+
+Para poder probar el flujo sin persistencia, la aplicación genera datos directamente en código. **Estos datos son provisionales y deberán eliminarse (o sustituirse por la carga desde la persistencia) cuando se implementen los DAO y la persistencia de partidas y configuración:**
+
+- `service/PartidaService.crearEscenasIniciales()`: crea en memoria los tipos de escena y de efecto, el objeto de ejemplo, las cinco escenas, sus opciones, traducciones ES/EN y efectos. También fija las constantes `ID_PARTIDA` e `ID_ESCENA_INICIAL`.
+- `controller/MenuNuevaPartidaController`: fija `ID_PERSONAJE = 1L` y `SALUD_INICIAL = 100`, y construye el personaje con una `Condicion(100, Reputacion.NORMAL)` y un `Inventario` vacío. La salud 100 y la reputación NORMAL se asignan automáticamente; no provienen de ningún almacén.
+- `service/ConfiguracionService`: define las constantes `DIFICULTAD_FACIL`/`DIFICULTAD_DIFICIL` y arranca con idioma ES y dificultad FÁCIL en memoria, en lugar de leer `configuracion.json` con Jackson.
+
+Mientras existan, estos valores permiten ejecutar "Nueva partida" sin base de datos, pero no deben considerarse el contenido definitivo ni la fuente de verdad.
 
 ## Requisitos
 
@@ -24,7 +35,7 @@ mvn clean compile
 java -cp "target/classes:$HOME/.m2/repository/org/jdom/jdom2/2.0.6.1/jdom2-2.0.6.1.jar" es.dam.persistencejourney.Main
 ```
 
-El menú ofrece Nueva partida, Cargar partida, Configuración, Créditos y Salir. Créditos muestra el documento XML; las opciones pendientes (Nueva partida, Cargar partida y Configuración) muestran un mensaje informativo y regresan al menú. El flujo de juego (`JuegoController` y `JuegoView`) ya existe y recibe partida, catálogo de escenas e idioma, pero todavía no está conectado a "Nueva partida".
+El menú ofrece Nueva partida, Cargar partida, Configuración, Créditos y Salir. Créditos muestra el documento XML. Nueva partida crea el personaje y arranca el juego; durante la partida se escribe `P` y Enter para abrir la pausa (reanudar, guardar —pendiente—, configuración o abandonar y volver al menú). Cargar partida lista los archivos `partidas/*.sav` y, de momento, informa de que la carga está pendiente. Configuración cambia solo el idioma de la aplicación. Guardado y carga reales quedan pendientes de las fases de persistencia.
 
 Para completar los créditos, edita `src/main/resources/creditos.xml`; los valores `Alumno1`, `Alumno2` y `Alumno3` son marcadores provisionales.
 

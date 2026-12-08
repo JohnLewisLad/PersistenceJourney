@@ -1,0 +1,109 @@
+package es.dam.persistencejourney.service;
+
+import java.util.List;
+import java.util.Map;
+
+import es.dam.persistencejourney.model.entity.Destino;
+import es.dam.persistencejourney.model.entity.Dificultad;
+import es.dam.persistencejourney.model.entity.Efecto;
+import es.dam.persistencejourney.model.entity.Escena;
+import es.dam.persistencejourney.model.entity.EscenaTexto;
+import es.dam.persistencejourney.model.entity.Idioma;
+import es.dam.persistencejourney.model.entity.Objeto;
+import es.dam.persistencejourney.model.entity.Opcion;
+import es.dam.persistencejourney.model.entity.OpcionTexto;
+import es.dam.persistencejourney.model.entity.Partida;
+import es.dam.persistencejourney.model.entity.Personaje;
+import es.dam.persistencejourney.model.entity.TipoEfecto;
+import es.dam.persistencejourney.model.entity.TipoEscena;
+
+/**
+ * Crea partidas y proporciona el catálogo de escenas en memoria.
+ */
+public class PartidaService {
+
+    public static final long ID_ESCENA_INICIAL = 1L;
+
+    private static final long ID_PARTIDA = 1L;
+
+    private final Map<Long, Escena> escenas;
+
+    public PartidaService() {
+        this.escenas = crearEscenasIniciales();
+    }
+
+    public Map<Long, Escena> obtenerEscenas() {
+        return escenas;
+    }
+
+    public Partida crearPartida(Dificultad dificultad, Personaje personaje) {
+        return new Partida(ID_PARTIDA, dificultad, personaje, ID_ESCENA_INICIAL);
+    }
+
+    private Map<Long, Escena> crearEscenasIniciales() {
+        TipoEscena narrativa = new TipoEscena(1, "Narrativa");
+        TipoEscena victoria = new TipoEscena(2, "Victoria");
+        TipoEscena derrota = new TipoEscena(3, "Derrota");
+
+        TipoEfecto obtenerObjeto = new TipoEfecto(1, "Obtener objeto");
+        TipoEfecto cambiarSalud = new TipoEfecto(2, "Cambiar salud");
+
+        Objeto espada = new Objeto(1, "Espada", "Una espada oxidada");
+
+        Opcion cogerEspada = crearOpcion(1, 2L, List.of(new Efecto(obtenerObjeto, espada, 1)),
+                "Coger la espada", "Recoges una espada oxidada.",
+                "Take the sword", "You pick up a rusty sword.");
+        Opcion seguirRio = crearOpcion(2, 3L, List.of(),
+                "Seguir el río", "Sigues el curso del río.",
+                "Follow the river", "You follow the river.");
+        Opcion descansar = crearOpcion(3, 2L, List.of(new Efecto(cambiarSalud, 10)),
+                "Descansar", "Recuperas algo de salud.",
+                "Rest", "You recover some health.");
+
+        Escena bosque = new Escena(1L, narrativa,
+                List.of(new EscenaTexto(Idioma.ESPANOL, "El bosque", "Despiertas en un bosque."),
+                        new EscenaTexto(Idioma.INGLES, "The forest", "You wake up in a forest.")),
+                List.of(cogerEspada, seguirRio, descansar));
+
+        Opcion lucharLobo = crearOpcion(4, 5L, List.of(new Efecto(cambiarSalud, -120)),
+                "Luchar contra el lobo", "El lobo te supera.",
+                "Fight the wolf", "The wolf overpowers you.");
+        Opcion huir = crearOpcion(5, 3L, List.of(),
+                "Huir", "Escapas del lobo.",
+                "Flee", "You escape from the wolf.");
+
+        Escena claro = new Escena(2L, narrativa,
+                List.of(new EscenaTexto(Idioma.ESPANOL, "El claro", "Un lobo bloquea el paso."),
+                        new EscenaTexto(Idioma.INGLES, "The clearing", "A wolf blocks the way.")),
+                List.of(lucharLobo, huir));
+
+        Opcion entrarCueva = crearOpcion(6, 4L, List.of(),
+                "Entrar en la cueva", "La cueva parece segura.",
+                "Enter the cave", "The cave seems safe.");
+
+        Escena camino = new Escena(3L, narrativa,
+                List.of(new EscenaTexto(Idioma.ESPANOL, "El camino", "Llegas a una cueva."),
+                        new EscenaTexto(Idioma.INGLES, "The path", "You reach a cave.")),
+                List.of(entrarCueva));
+
+        Escena finalVictoria = new Escena(4L, victoria,
+                List.of(new EscenaTexto(Idioma.ESPANOL, "Victoria", "Has completado la aventura."),
+                        new EscenaTexto(Idioma.INGLES, "Victory", "You have completed the adventure.")),
+                List.of());
+
+        Escena finalDerrota = new Escena(5L, derrota,
+                List.of(new EscenaTexto(Idioma.ESPANOL, "Derrota", "La aventura termina aquí."),
+                        new EscenaTexto(Idioma.INGLES, "Defeat", "The adventure ends here.")),
+                List.of());
+
+        return Map.of(1L, bosque, 2L, claro, 3L, camino, 4L, finalVictoria, 5L, finalDerrota);
+    }
+
+    private Opcion crearOpcion(long id, long idDestino, List<Efecto> efectos,
+                               String descripcionEspanol, String ayudaEspanol,
+                               String descripcionIngles, String ayudaIngles) {
+        return new Opcion(id, new Destino(idDestino), efectos,
+                List.of(new OpcionTexto(Idioma.ESPANOL, descripcionEspanol, ayudaEspanol),
+                        new OpcionTexto(Idioma.INGLES, descripcionIngles, ayudaIngles)));
+    }
+}

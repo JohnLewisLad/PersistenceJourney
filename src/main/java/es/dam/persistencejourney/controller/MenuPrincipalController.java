@@ -1,5 +1,7 @@
 package es.dam.persistencejourney.controller;
 
+import es.dam.persistencejourney.model.entity.Partida;
+import es.dam.persistencejourney.service.ConfiguracionService;
 import es.dam.persistencejourney.view.MenuPrincipalView;
 
 /**
@@ -9,10 +11,29 @@ public class MenuPrincipalController {
 
     private final MenuPrincipalView vista;
     private final CreditosController creditosController;
+    private final MenuNuevaPartidaController nuevaPartidaController;
+    private final MenuCargarPartidaController cargarPartidaController;
+    private final MenuConfiguracionController configuracionController;
+    private final JuegoController juegoController;
+    private final MenuPausaController menuPausaController;
+    private final ConfiguracionService configuracionService;
 
-    public MenuPrincipalController(MenuPrincipalView vista, CreditosController creditosController) {
+    public MenuPrincipalController(MenuPrincipalView vista,
+                                   CreditosController creditosController,
+                                   MenuNuevaPartidaController nuevaPartidaController,
+                                   MenuCargarPartidaController cargarPartidaController,
+                                   MenuConfiguracionController configuracionController,
+                                   JuegoController juegoController,
+                                   MenuPausaController menuPausaController,
+                                   ConfiguracionService configuracionService) {
         this.vista = vista;
         this.creditosController = creditosController;
+        this.nuevaPartidaController = nuevaPartidaController;
+        this.cargarPartidaController = cargarPartidaController;
+        this.configuracionController = configuracionController;
+        this.juegoController = juegoController;
+        this.menuPausaController = menuPausaController;
+        this.configuracionService = configuracionService;
     }
 
     public void ejecutar() {
@@ -30,13 +51,13 @@ public class MenuPrincipalController {
 
         switch (opcion) {
             case "1":
-                vista.mostrarMensaje("Nueva partida: pendiente de implementar.");
+                iniciarNuevaPartida();
                 return false;
             case "2":
-                vista.mostrarMensaje("Cargar partida: pendiente de implementar.");
+                cargarPartidaController.ejecutar();
                 return false;
             case "3":
-                vista.mostrarMensaje("Configuración: pendiente de implementar.");
+                configuracionController.ejecutar(configuracionService.getDificultad());
                 return false;
             case "4":
                 creditosController.mostrar();
@@ -47,6 +68,29 @@ public class MenuPrincipalController {
             default:
                 vista.mostrarMensaje("Opción no válida. Introduce un número del 1 al 5.");
                 return false;
+        }
+    }
+
+    private void iniciarNuevaPartida() {
+        Partida partida = nuevaPartidaController.crearPartida();
+        if (partida != null) {
+            jugar(partida);
+        }
+    }
+
+    private void jugar(Partida partida) {
+        boolean reanudar = false;
+        while (true) {
+            JuegoController.ResultadoJuego resultado =
+                    juegoController.jugar(partida, configuracionService.getIdioma(), reanudar);
+            if (resultado != JuegoController.ResultadoJuego.PAUSA) {
+                return;
+            }
+
+            if (!menuPausaController.ejecutar(partida)) {
+                return;
+            }
+            reanudar = true;
         }
     }
 }

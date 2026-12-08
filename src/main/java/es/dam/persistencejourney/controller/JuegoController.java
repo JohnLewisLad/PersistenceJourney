@@ -24,6 +24,17 @@ import es.dam.persistencejourney.view.JuegoView;
 public class JuegoController {
 
     private static final long DIFICULTAD_FACIL_ID = 1L;
+    private static final int SELECCION_SALIR = -1;
+    private static final int SELECCION_PAUSA = -2;
+
+    /**
+     * Resultado de una sesión de juego.
+     */
+    public enum ResultadoJuego {
+        PAUSA,
+        FIN,
+        SALIR
+    }
 
     private final JuegoView vista;
     private final Map<Long, Escena> escenas;
@@ -36,16 +47,27 @@ public class JuegoController {
         this.escenas = new HashMap<>(escenas);
     }
 
-    public void jugar(Partida partida, Idioma idioma) {
+    public ResultadoJuego jugar(Partida partida, Idioma idioma) {
+        return jugar(partida, idioma, false);
+    }
+
+    /**
+     * Ejecuta el bucle de juego.
+     *
+     * @param reanudar {@code true} si la escena actual ya se había mostrado antes de pausar,
+     *                 para no contabilizarla de nuevo.
+     */
+    public ResultadoJuego jugar(Partida partida, Idioma idioma, boolean reanudar) {
         if (partida == null || idioma == null) {
             throw new IllegalArgumentException("La partida y el idioma son obligatorios.");
         }
 
         Escena escena = escenas.get(partida.getIdEscenaActual());
+        boolean registrarEscena = !reanudar;
         while (true) {
             if (escena == null) {
                 vista.mostrarError("No existe la escena actual " + partida.getIdEscenaActual() + ".");
-                return;
+                return ResultadoJuego.FIN;
             }
 
             List<Opcion> opciones = escena.getOpciones();
@@ -54,27 +76,31 @@ public class JuegoController {
                 idiomaEscena = elegirIdiomaEscena(escena, opciones, idioma);
             } catch (TraduccionException e) {
                 vista.mostrarError(e.getMessage());
-                return;
+                return ResultadoJuego.FIN;
             }
 
-            if (!mostrarEscena(partida, escena, idiomaEscena)) {
-                return;
+            if (!mostrarEscena(partida, escena, idiomaEscena, registrarEscena)) {
+                return ResultadoJuego.FIN;
             }
+            registrarEscena = true;
 
             if (opciones.isEmpty()) {
                 vista.mostrarFin();
-                return;
+                return ResultadoJuego.FIN;
             }
 
             List<JuegoView.OpcionMostrada> opcionesMostradas = prepararOpciones(partida, opciones, idiomaEscena);
             if (opcionesMostradas == null) {
-                return;
+                return ResultadoJuego.FIN;
             }
             vista.mostrarOpciones(opcionesMostradas);
 
             int seleccion = leerSeleccion(opciones.size());
-            if (seleccion < 0) {
-                return;
+            if (seleccion == SELECCION_PAUSA) {
+                return ResultadoJuego.PAUSA;
+            }
+            if (seleccion == SELECCION_SALIR) {
+                return ResultadoJuego.SALIR;
             }
 
             Opcion elegida = opciones.get(seleccion - 1);
@@ -118,7 +144,7 @@ public class JuegoController {
         return primero != null && segundo != null && primero.getId() == segundo.getId();
     }
 
-    private boolean mostrarEscena(Partida partida, Escena escena, Idioma idioma) {
+    private boolean mostrarEscena(Partida partida, Escena escena, Idioma idioma, boolean registrar) {
         vista.mostrarEstado(partida.getPersonaje());
         try {
             EscenaTexto texto = escena.obtenerTraduccion(idioma);
@@ -128,7 +154,9 @@ public class JuegoController {
             return false;
         }
 
-        partida.registrarEscenaVista(escena.getId());
+        if (registrar) {
+            partida.registrarEscenaVista(escena.getId());
+        }
         return true;
     }
 
@@ -156,7 +184,10 @@ public class JuegoController {
         while (true) {
             String entrada = vista.leerOpcion();
             if (entrada == null) {
-                return -1;
+                return SELECCION_SALIR;
+            }
+            if (entrada.equalsIgnoreCase("P")) {
+                return SELECCION_PAUSA;
             }
 
             try {
@@ -168,7 +199,8 @@ public class JuegoController {
                 // Se informa del mismo modo que una opción fuera de rango.
             }
 
-            vista.mostrarMensaje("Opción no válida. Introduce un número entre 1 y " + totalOpciones + ".");
+            vista.mostrarMensaje("Opción no válida. Introduce un número entre 1 y "
+                    + totalOpciones + " o P para pausar.");
         }
     }
 
