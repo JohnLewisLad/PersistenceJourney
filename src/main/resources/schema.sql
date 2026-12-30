@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS escena_texto (
     FOREIGN KEY (idioma_id) REFERENCES idioma(id)
 );
 
--- [APLICACIÓN] Opciones de cada escena del juego; id_escena_destino apunta a la escena de destino definida en la aplicación. Puede no ser la que se cargue; se debe valorar condición del PERSONAJE antes.
+-- [APLICACIÓN] Opciones de cada escena del juego; id_escena_destino apunta a la escena de destino definida en la aplicación. Puede no ser la que se cargue; todas las condiciones del PERSONAJE (inventario y reputación) deben cumplirse antes de mostrar la opción.
 CREATE TABLE IF NOT EXISTS opcion (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     escena_id INTEGER NOT NULL,
@@ -94,6 +94,24 @@ CREATE TABLE IF NOT EXISTS opcion_texto (
     PRIMARY KEY (opcion_id, idioma_id),
     FOREIGN KEY (opcion_id) REFERENCES opcion(id),
     FOREIGN KEY (idioma_id) REFERENCES idioma(id)
+);
+
+-- [APLICACIÓN] Requisitos de objetos presentes en el inventario del jugador para que una opción esté disponible; todas las condiciones de la opción se combinan con AND.
+CREATE TABLE IF NOT EXISTS opcion_condicion_objeto (
+    opcion_id INTEGER NOT NULL,
+    objeto_id INTEGER NOT NULL,
+    cantidad_minima INTEGER NOT NULL CHECK (cantidad_minima > 0),
+    PRIMARY KEY (opcion_id, objeto_id),
+    FOREIGN KEY (opcion_id) REFERENCES opcion(id),
+    FOREIGN KEY (objeto_id) REFERENCES objeto(id)
+);
+
+-- [APLICACIÓN] Requisito de reputación exacta del jugador para que una opción esté disponible (0 o 1 por opción; AND con el resto de condiciones).
+CREATE TABLE IF NOT EXISTS opcion_condicion_reputacion (
+    opcion_id INTEGER PRIMARY KEY,
+    id_reputacion INTEGER NOT NULL,
+    FOREIGN KEY (opcion_id) REFERENCES opcion(id),
+    FOREIGN KEY (id_reputacion) REFERENCES reputacion(id)
 );
 
 -- [APLICACIÓN] Conjunto reutilizable de cambios (inventario, salud y reputación), con nombre descriptivo; no depende de ninguna opción concreta.

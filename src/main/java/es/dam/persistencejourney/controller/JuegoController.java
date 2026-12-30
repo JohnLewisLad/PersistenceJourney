@@ -12,6 +12,7 @@ import es.dam.persistencejourney.model.entity.EfectoObjeto;
 import es.dam.persistencejourney.model.entity.Escena;
 import es.dam.persistencejourney.model.entity.EscenaTexto;
 import es.dam.persistencejourney.model.entity.Idioma;
+import es.dam.persistencejourney.model.entity.Inventario;
 import es.dam.persistencejourney.model.entity.Opcion;
 import es.dam.persistencejourney.model.entity.OpcionTexto;
 import es.dam.persistencejourney.model.entity.Partida;
@@ -73,7 +74,7 @@ public class JuegoController {
                 return ResultadoJuego.FIN;
             }
 
-            List<Opcion> opciones = escena.getOpciones();
+            List<Opcion> opciones = filtrarOpcionesDisponibles(partida, escena.getOpciones());
             Idioma idiomaEscena;
             try {
                 idiomaEscena = elegirIdiomaEscena(escena, opciones, idioma);
@@ -124,6 +125,18 @@ public class JuegoController {
             partida.setIdEscenaActual(idSiguiente);
             escena = escenas.get(idSiguiente);
         }
+    }
+
+    private List<Opcion> filtrarOpcionesDisponibles(Partida partida, List<Opcion> opciones) {
+        Inventario inventario = partida.getPersonaje().getInventario();
+        Condicion condicion = partida.getPersonaje().getCondicion();
+        List<Opcion> disponibles = new ArrayList<>();
+        for (Opcion opcion : opciones) {
+            if (opcion.esDisponible(inventario, condicion)) {
+                disponibles.add(opcion);
+            }
+        }
+        return disponibles;
     }
 
     private Idioma elegirIdiomaEscena(Escena escena, List<Opcion> opciones, Idioma idioma)
