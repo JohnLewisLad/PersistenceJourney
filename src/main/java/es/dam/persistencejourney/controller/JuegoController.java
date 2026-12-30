@@ -26,6 +26,7 @@ import es.dam.persistencejourney.view.JuegoView;
 public class JuegoController {
 
     private static final long DIFICULTAD_FACIL_ID = 1L;
+    private static final String TIPO_ESCENA_GAMEOVER = "GameOver";
     private static final int SELECCION_SALIR = -1;
     private static final int SELECCION_PAUSA = -2;
 
@@ -109,7 +110,17 @@ public class JuegoController {
             partida.registrarOpcionElegida(elegida.getId());
             aplicarEfectos(partida, elegida);
 
-            long idSiguiente = elegida.getDestino().getIdEscenaDestino();
+            long idSiguiente;
+            if (partida.getPersonaje().getCondicion().getSalud() <= 0) {
+                try {
+                    idSiguiente = resolverIdEscenaGameOver();
+                } catch (IllegalStateException e) {
+                    vista.mostrarError(e.getMessage());
+                    return ResultadoJuego.FIN;
+                }
+            } else {
+                idSiguiente = elegida.getDestino().getIdEscenaDestino();
+            }
             partida.setIdEscenaActual(idSiguiente);
             escena = escenas.get(idSiguiente);
         }
@@ -204,6 +215,15 @@ public class JuegoController {
             vista.mostrarMensaje("Opción no válida. Introduce un número entre 1 y "
                     + totalOpciones + " o P para pausar.");
         }
+    }
+
+    private long resolverIdEscenaGameOver() {
+        for (Escena escena : escenas.values()) {
+            if (TIPO_ESCENA_GAMEOVER.equals(escena.getTipoEscena().getNombre())) {
+                return escena.getId();
+            }
+        }
+        throw new IllegalStateException("No existe ninguna escena de tipo " + TIPO_ESCENA_GAMEOVER + ".");
     }
 
     private void aplicarEfectos(Partida partida, Opcion opcion) {

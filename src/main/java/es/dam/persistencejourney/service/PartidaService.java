@@ -26,7 +26,8 @@ import es.dam.persistencejourney.model.enums.OperacionObjeto;
  */
 public class PartidaService {
 
-    public static final long ID_ESCENA_INICIAL = 1L;
+    private static final String TIPO_ESCENA_INICIAL = "Inicio";
+    private static final String TIPO_ESCENA_GAMEOVER = "GameOver";
 
     private static final long ID_PARTIDA = 1L;
 
@@ -41,13 +42,24 @@ public class PartidaService {
     }
 
     public Partida crearPartida(Dificultad dificultad, Personaje personaje) {
-        return new Partida(ID_PARTIDA, dificultad, personaje, ID_ESCENA_INICIAL);
+        return new Partida(ID_PARTIDA, dificultad, personaje, resolverIdEscenaInicial());
+    }
+
+    private long resolverIdEscenaInicial() {
+        for (Escena escena : escenas.values()) {
+            if (TIPO_ESCENA_INICIAL.equals(escena.getTipoEscena().getNombre())) {
+                return escena.getId();
+            }
+        }
+        throw new IllegalStateException("No existe ninguna escena de tipo " + TIPO_ESCENA_INICIAL + ".");
     }
 
     private Map<Long, Escena> crearEscenasIniciales() {
         TipoEscena narrativa = new TipoEscena(1, "Narrativa");
         TipoEscena victoria = new TipoEscena(2, "Victoria");
         TipoEscena derrota = new TipoEscena(3, "Derrota");
+        TipoEscena inicio = new TipoEscena(4, TIPO_ESCENA_INICIAL);
+        TipoEscena gameOver = new TipoEscena(5, TIPO_ESCENA_GAMEOVER);
 
         Objeto espada = new Objeto(1, "Espada", "Una espada oxidada");
 
@@ -69,12 +81,12 @@ public class PartidaService {
                 "Descansar", "Recuperas algo de salud.",
                 "Rest", "You recover some health.");
 
-        Escena bosque = new Escena(1L, narrativa,
+        Escena bosque = new Escena(1L, inicio,
                 List.of(new EscenaTexto(Idioma.ESPANOL, "El bosque", "Despiertas en un bosque."),
                         new EscenaTexto(Idioma.INGLES, "The forest", "You wake up in a forest.")),
                 List.of(cogerEspada, seguirRio, descansarBosque));
 
-        Opcion lucharLobo = crearOpcion(4, 5L, ataqueLobo,
+        Opcion lucharLobo = crearOpcion(4, 4L, ataqueLobo,
                 "Luchar contra el lobo", "El lobo te supera.",
                 "Fight the wolf", "The wolf overpowers you.");
         Opcion huir = crearOpcion(5, 3L, null,
@@ -108,7 +120,13 @@ public class PartidaService {
                         new EscenaTexto(Idioma.INGLES, "Defeat", "The adventure ends here.")),
                 List.of());
 
-        return Map.of(1L, bosque, 2L, claro, 3L, camino, 4L, finalVictoria, 5L, finalDerrota);
+        Escena finalGameOver = new Escena(6L, gameOver,
+                List.of(new EscenaTexto(Idioma.ESPANOL, "Game Over", "Has perdido toda la salud."),
+                        new EscenaTexto(Idioma.INGLES, "Game Over", "You have lost all health.")),
+                List.of());
+
+        return Map.of(1L, bosque, 2L, claro, 3L, camino,
+                4L, finalVictoria, 5L, finalDerrota, 6L, finalGameOver);
     }
 
     private Opcion crearOpcion(long id, long idDestino, Efecto efecto,

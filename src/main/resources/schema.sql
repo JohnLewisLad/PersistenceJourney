@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS reputacion (
     nombre TEXT NOT NULL UNIQUE
 );
 
--- [APLICACIÓN] Catálogo de tipos de escenas (narrativa, inicio, victoria (fin deseado), derrota (fin no deseado), etc.).
+-- [APLICACIÓN] Catálogo de tipos de escenas (Inicio, Narrativa, Victoria (fin deseado), Derrota (fin no deseado alcanzado por una opción) y GameOver (fin por salud <= 0), etc.). Derrota y GameOver son tipos distintos.
+-- ¡OJO! Se debe registrarse UNA UNICA escena tipo "Inicio" Y UNA UNICA escena tipo "GameOver".
 CREATE TABLE IF NOT EXISTS tipo_escena (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nombre TEXT NOT NULL UNIQUE
@@ -57,7 +58,7 @@ CREATE TABLE IF NOT EXISTS inventario_objeto (
     FOREIGN KEY (objeto_id) REFERENCES objeto(id)
 );
 
--- [APLICACIÓN] Escenas del juego; no se modifican una vez inicializadas.
+-- [APLICACIÓN] Escenas del juego; no se modifican una vez inicializadas. Debe existir una única escena de tipo Inicio (primera de cada partida) y una única de tipo GameOver (a la que se va cuando la salud llega a 0); pueden existir varias de tipo Derrota, alcanzadas por opciones.
 CREATE TABLE IF NOT EXISTS escena (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     tipo_escena_id INTEGER NOT NULL,
@@ -112,7 +113,7 @@ CREATE TABLE IF NOT EXISTS opcion_efecto (
 -- [APLICACIÓN] Cambio de inventario de un efecto: un único objeto por efecto, cuya cantidad varía según RECOGER o USAR.
 CREATE TABLE IF NOT EXISTS efecto_objeto (
     efecto_id INTEGER PRIMARY KEY,
-    objeto_id INTEGER NOT NULL,usar
+    objeto_id INTEGER NOT NULL,
     operacion TEXT NOT NULL CHECK (operacion IN ('RECOGER', 'USAR')),
     cantidad INTEGER NOT NULL CHECK (cantidad > 0),
     FOREIGN KEY (efecto_id) REFERENCES efecto(id),
