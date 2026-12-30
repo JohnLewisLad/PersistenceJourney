@@ -6,6 +6,9 @@ import java.util.Map;
 import es.dam.persistencejourney.model.entity.Destino;
 import es.dam.persistencejourney.model.entity.Dificultad;
 import es.dam.persistencejourney.model.entity.Efecto;
+import es.dam.persistencejourney.model.entity.EfectoObjeto;
+import es.dam.persistencejourney.model.entity.EfectoReputacion;
+import es.dam.persistencejourney.model.entity.EfectoSalud;
 import es.dam.persistencejourney.model.entity.Escena;
 import es.dam.persistencejourney.model.entity.EscenaTexto;
 import es.dam.persistencejourney.model.entity.Idioma;
@@ -14,8 +17,9 @@ import es.dam.persistencejourney.model.entity.Opcion;
 import es.dam.persistencejourney.model.entity.OpcionTexto;
 import es.dam.persistencejourney.model.entity.Partida;
 import es.dam.persistencejourney.model.entity.Personaje;
-import es.dam.persistencejourney.model.entity.TipoEfecto;
+import es.dam.persistencejourney.model.entity.Reputacion;
 import es.dam.persistencejourney.model.entity.TipoEscena;
+import es.dam.persistencejourney.model.enums.OperacionObjeto;
 
 /**
  * Crea partidas y proporciona el catálogo de escenas en memoria.
@@ -45,30 +49,35 @@ public class PartidaService {
         TipoEscena victoria = new TipoEscena(2, "Victoria");
         TipoEscena derrota = new TipoEscena(3, "Derrota");
 
-        TipoEfecto obtenerObjeto = new TipoEfecto(1, "Obtener objeto");
-        TipoEfecto cambiarSalud = new TipoEfecto(2, "Cambiar salud");
-
         Objeto espada = new Objeto(1, "Espada", "Una espada oxidada");
 
-        Opcion cogerEspada = crearOpcion(1, 2L, List.of(new Efecto(obtenerObjeto, espada, 1)),
+        Efecto recogerEspada = new Efecto(1, "Recoger espada",
+                new EfectoObjeto(espada, OperacionObjeto.RECOGER, 1),
+                new EfectoSalud(5), new EfectoReputacion(Reputacion.BUENA));
+        Efecto descansar = new Efecto(2, "Descansar", null, new EfectoSalud(10), null);
+        Efecto ataqueLobo = new Efecto(3, "Luchar contra el lobo",
+                new EfectoObjeto(espada, OperacionObjeto.USAR, 1),
+                new EfectoSalud(-120), null);
+
+        Opcion cogerEspada = crearOpcion(1, 2L, recogerEspada,
                 "Coger la espada", "Recoges una espada oxidada.",
                 "Take the sword", "You pick up a rusty sword.");
-        Opcion seguirRio = crearOpcion(2, 3L, List.of(),
+        Opcion seguirRio = crearOpcion(2, 3L, null,
                 "Seguir el río", "Sigues el curso del río.",
                 "Follow the river", "You follow the river.");
-        Opcion descansar = crearOpcion(3, 2L, List.of(new Efecto(cambiarSalud, 10)),
+        Opcion descansarBosque = crearOpcion(3, 2L, descansar,
                 "Descansar", "Recuperas algo de salud.",
                 "Rest", "You recover some health.");
 
         Escena bosque = new Escena(1L, narrativa,
                 List.of(new EscenaTexto(Idioma.ESPANOL, "El bosque", "Despiertas en un bosque."),
                         new EscenaTexto(Idioma.INGLES, "The forest", "You wake up in a forest.")),
-                List.of(cogerEspada, seguirRio, descansar));
+                List.of(cogerEspada, seguirRio, descansarBosque));
 
-        Opcion lucharLobo = crearOpcion(4, 5L, List.of(new Efecto(cambiarSalud, -120)),
+        Opcion lucharLobo = crearOpcion(4, 5L, ataqueLobo,
                 "Luchar contra el lobo", "El lobo te supera.",
                 "Fight the wolf", "The wolf overpowers you.");
-        Opcion huir = crearOpcion(5, 3L, List.of(),
+        Opcion huir = crearOpcion(5, 3L, null,
                 "Huir", "Escapas del lobo.",
                 "Flee", "You escape from the wolf.");
 
@@ -77,14 +86,17 @@ public class PartidaService {
                         new EscenaTexto(Idioma.INGLES, "The clearing", "A wolf blocks the way.")),
                 List.of(lucharLobo, huir));
 
-        Opcion entrarCueva = crearOpcion(6, 4L, List.of(),
+        Opcion entrarCueva = crearOpcion(6, 4L, null,
                 "Entrar en la cueva", "La cueva parece segura.",
                 "Enter the cave", "The cave seems safe.");
+        Opcion descansarCueva = crearOpcion(7, 4L, descansar,
+                "Descansar en la cueva", "Recuperas salud antes de continuar.",
+                "Rest in the cave", "You recover health before continuing.");
 
         Escena camino = new Escena(3L, narrativa,
                 List.of(new EscenaTexto(Idioma.ESPANOL, "El camino", "Llegas a una cueva."),
                         new EscenaTexto(Idioma.INGLES, "The path", "You reach a cave.")),
-                List.of(entrarCueva));
+                List.of(entrarCueva, descansarCueva));
 
         Escena finalVictoria = new Escena(4L, victoria,
                 List.of(new EscenaTexto(Idioma.ESPANOL, "Victoria", "Has completado la aventura."),
@@ -99,11 +111,13 @@ public class PartidaService {
         return Map.of(1L, bosque, 2L, claro, 3L, camino, 4L, finalVictoria, 5L, finalDerrota);
     }
 
-    private Opcion crearOpcion(long id, long idDestino, List<Efecto> efectos,
+    private Opcion crearOpcion(long id, long idDestino, Efecto efecto,
                                String descripcionEspanol, String ayudaEspanol,
                                String descripcionIngles, String ayudaIngles) {
-        return new Opcion(id, new Destino(idDestino), efectos,
+        Opcion opcion = new Opcion(id, new Destino(idDestino),
                 List.of(new OpcionTexto(Idioma.ESPANOL, descripcionEspanol, ayudaEspanol),
                         new OpcionTexto(Idioma.INGLES, descripcionIngles, ayudaIngles)));
+        opcion.establecerEfecto(efecto);
+        return opcion;
     }
 }

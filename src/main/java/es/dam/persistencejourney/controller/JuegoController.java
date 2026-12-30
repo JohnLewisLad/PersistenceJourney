@@ -8,6 +8,7 @@ import java.util.Map;
 import es.dam.persistencejourney.exception.TraduccionException;
 import es.dam.persistencejourney.model.condition.Condicion;
 import es.dam.persistencejourney.model.entity.Efecto;
+import es.dam.persistencejourney.model.entity.EfectoObjeto;
 import es.dam.persistencejourney.model.entity.Escena;
 import es.dam.persistencejourney.model.entity.EscenaTexto;
 import es.dam.persistencejourney.model.entity.Idioma;
@@ -16,6 +17,7 @@ import es.dam.persistencejourney.model.entity.OpcionTexto;
 import es.dam.persistencejourney.model.entity.Partida;
 import es.dam.persistencejourney.model.entity.Personaje;
 import es.dam.persistencejourney.model.entity.Reputacion;
+import es.dam.persistencejourney.model.enums.OperacionObjeto;
 import es.dam.persistencejourney.view.JuegoView;
 
 /**
@@ -205,48 +207,49 @@ public class JuegoController {
     }
 
     private void aplicarEfectos(Partida partida, Opcion opcion) {
-        for (Efecto efecto : opcion.getEfectos()) {
-            aplicarEfecto(partida, efecto);
+        Efecto efecto = opcion.getEfecto();
+        if (efecto == null) {
+            return;
+        }
+
+        if (efecto.getCambioObjeto() != null) {
+            aplicarCambioObjeto(partida, efecto.getCambioObjeto());
+        }
+        if (efecto.getCambioSalud() != null) {
+            aplicarCambioSalud(partida, efecto.getCambioSalud().getVariacion());
+        }
+        if (efecto.getCambioReputacion() != null) {
+            aplicarCambioReputacion(partida, efecto.getCambioReputacion().getReputacion());
         }
     }
 
-    private void aplicarEfecto(Partida partida, Efecto efecto) {
+    private void aplicarCambioObjeto(Partida partida, EfectoObjeto cambio) {
         Personaje personaje = partida.getPersonaje();
-        Condicion condicion = personaje.getCondicion();
-        boolean cambioCondicion = false;
-
-        if (efecto.getObjeto() != null) {
-            int valor = efecto.getValor();
-            if (valor > 0) {
-                for (int i = 0; i < valor; i++) {
-                    personaje.getInventario().anadir(efecto.getObjeto());
-                    partida.registrarObjetoRecogido();
-                }
-            } else if (valor < 0) {
-                for (int i = 0; i < -valor; i++) {
-                    personaje.getInventario().eliminar(efecto.getObjeto().getId());
-                }
+        for (int i = 0; i < cambio.getCantidad(); i++) {
+            if (cambio.getOperacion() == OperacionObjeto.RECOGER) {
+                personaje.getInventario().anadir(cambio.getObjeto());
+                partida.registrarObjetoRecogido();
+            } else {
+                personaje.getInventario().eliminar(cambio.getObjeto().getId());
             }
         }
+    }
 
-        if (efecto.getReputacion() != null) {
-            Reputacion actual = condicion.getReputacion();
-            if (actual == null || actual.getId() != efecto.getReputacion().getId()) {
-                condicion.setReputacion(efecto.getReputacion());
-                cambioCondicion = true;
-            }
+    private void aplicarCambioSalud(Partida partida, int variacion) {
+        Condicion condicion = partida.getPersonaje().getCondicion();
+        int saludAnterior = condicion.getSalud();
+        int saludNueva = Math.max(0, saludAnterior + variacion);
+        if (saludNueva != saludAnterior) {
+            condicion.setSalud(saludNueva);
+            partida.registrarCambioCondicion();
         }
+    }
 
-        if (efecto.getObjeto() == null && efecto.getReputacion() == null) {
-            int saludAnterior = condicion.getSalud();
-            int saludNueva = Math.max(0, saludAnterior + efecto.getValor());
-            if (saludNueva != saludAnterior) {
-                condicion.setSalud(saludNueva);
-                cambioCondicion = true;
-            }
-        }
-
-        if (cambioCondicion) {
+    private void aplicarCambioReputacion(Partida partida, Reputacion reputacion) {
+        Condicion condicion = partida.getPersonaje().getCondicion();
+        Reputacion actual = condicion.getReputacion();
+        if (actual == null || actual.getId() != reputacion.getId()) {
+            condicion.setReputacion(reputacion);
             partida.registrarCambioCondicion();
         }
     }

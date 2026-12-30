@@ -1,51 +1,72 @@
 package es.dam.persistencejourney.model.entity;
 
 /**
- * Efecto que describe un cambio asociado a una opción.
+ * Conjunto reutilizable de cambios: como máximo uno de objeto, uno de salud y uno de reputación.
  */
 public class Efecto {
 
-    private final TipoEfecto tipoEfecto;
-    private final Objeto objeto;
-    private final Reputacion reputacion;
-    private final int valor;
+    private final long id;
+    private String nombre;
+    private EfectoObjeto cambioObjeto;
+    private EfectoSalud cambioSalud;
+    private EfectoReputacion cambioReputacion;
 
-    public Efecto(TipoEfecto tipoEfecto, Objeto objeto, Reputacion reputacion, int valor) {
-        if (tipoEfecto == null) {
-            throw new IllegalArgumentException("El tipo de efecto es obligatorio.");
+    public Efecto(long id, String nombre) {
+        this(id, nombre, null, null, null);
+    }
+
+    public Efecto(long id, String nombre, EfectoObjeto cambioObjeto,
+                  EfectoSalud cambioSalud, EfectoReputacion cambioReputacion) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("El identificador del efecto debe ser positivo.");
+        }
+        if (nombre == null || nombre.isBlank()) {
+            throw new IllegalArgumentException("El nombre del efecto es obligatorio.");
         }
 
-        this.tipoEfecto = tipoEfecto;
-        this.objeto = objeto;
-        this.reputacion = reputacion;
-        this.valor = valor;
+        this.id = id;
+        this.nombre = nombre;
+        this.cambioObjeto = cambioObjeto;
+        this.cambioSalud = cambioSalud;
+        this.cambioReputacion = cambioReputacion;
     }
 
-    public Efecto(TipoEfecto tipoEfecto, int valor) {
-        this(tipoEfecto, null, null, valor);
+    public long getId() {
+        return id;
     }
 
-    public Efecto(TipoEfecto tipoEfecto, Objeto objeto, int valor) {
-        this(tipoEfecto, objeto, null, valor);
+    public String getNombre() {
+        return nombre;
     }
 
-    public Efecto(TipoEfecto tipoEfecto, Reputacion reputacion, int valor) {
-        this(tipoEfecto, null, reputacion, valor);
+    public EfectoObjeto getCambioObjeto() {
+        return cambioObjeto;
     }
 
-    public TipoEfecto getTipoEfecto() {
-        return tipoEfecto;
+    public EfectoSalud getCambioSalud() {
+        return cambioSalud;
     }
 
-    public Objeto getObjeto() {
-        return objeto;
+    public EfectoReputacion getCambioReputacion() {
+        return cambioReputacion;
     }
 
-    public Reputacion getReputacion() {
-        return reputacion;
+    public void setNombre(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new IllegalArgumentException("El nombre del efecto es obligatorio.");
+        }
+        this.nombre = nombre;
     }
 
-    public int getValor() {
-        return valor;
+    public void setCambioObjeto(EfectoObjeto cambioObjeto) {
+        this.cambioObjeto = cambioObjeto;
+    }
+
+    public void setCambioSalud(EfectoSalud cambioSalud) {
+        this.cambioSalud = cambioSalud;
+    }
+
+    public void setCambioReputacion(EfectoReputacion cambioReputacion) {
+        this.cambioReputacion = cambioReputacion;
     }
 }

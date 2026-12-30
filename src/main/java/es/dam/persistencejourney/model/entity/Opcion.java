@@ -13,32 +13,32 @@ public class Opcion {
 
     private final long id;
     private final Destino destino;
-    private final List<Efecto> efectos;
+    private OpcionEfecto opcionEfecto;
     private final List<OpcionTexto> traducciones;
 
     public Opcion(long id, Destino destino) {
-        this(id, destino, List.of(), List.of());
+        this(id, destino, null, List.of());
     }
 
-    public Opcion(long id, Destino destino, List<Efecto> efectos, List<OpcionTexto> traducciones) {
+    public Opcion(long id, Destino destino, List<OpcionTexto> traducciones) {
+        this(id, destino, null, traducciones);
+    }
+
+    public Opcion(long id, Destino destino, OpcionEfecto opcionEfecto, List<OpcionTexto> traducciones) {
         if (id <= 0) {
             throw new IllegalArgumentException("El identificador de la opción debe ser positivo.");
         }
         if (destino == null) {
             throw new IllegalArgumentException("El destino de la opción es obligatorio.");
         }
-        if (efectos == null || traducciones == null) {
-            throw new IllegalArgumentException("Las colecciones de la opción son obligatorias.");
+        if (traducciones == null) {
+            throw new IllegalArgumentException("Las traducciones de la opción son obligatorias.");
         }
-        for (Efecto efecto : efectos) {
-            if (efecto == null) {
-                throw new IllegalArgumentException("Los efectos no pueden ser nulos.");
-            }
-        }
+        validarOpcionEfecto(id, opcionEfecto);
 
         this.id = id;
         this.destino = destino;
-        this.efectos = new ArrayList<>(efectos);
+        this.opcionEfecto = opcionEfecto;
         this.traducciones = new ArrayList<>();
         for (OpcionTexto traduccion : traducciones) {
             anadirTraduccion(traduccion);
@@ -53,8 +53,12 @@ public class Opcion {
         return destino;
     }
 
-    public List<Efecto> getEfectos() {
-        return Collections.unmodifiableList(new ArrayList<>(efectos));
+    public OpcionEfecto getOpcionEfecto() {
+        return opcionEfecto;
+    }
+
+    public Efecto getEfecto() {
+        return opcionEfecto == null ? null : opcionEfecto.getEfecto();
     }
 
     public List<OpcionTexto> getTraducciones() {
@@ -100,11 +104,19 @@ public class Opcion {
                 + " en el idioma " + idioma.getCodigo() + " ni en español.");
     }
 
-    public void anadirEfecto(Efecto efecto) {
-        if (efecto == null) {
-            throw new IllegalArgumentException("El efecto es obligatorio.");
+    public void establecerOpcionEfecto(OpcionEfecto opcionEfecto) {
+        validarOpcionEfecto(id, opcionEfecto);
+        this.opcionEfecto = opcionEfecto;
+    }
+
+    public void establecerEfecto(Efecto efecto) {
+        establecerOpcionEfecto(efecto == null ? null : new OpcionEfecto(id, efecto));
+    }
+
+    private void validarOpcionEfecto(long idOpcion, OpcionEfecto asociacion) {
+        if (asociacion != null && asociacion.getIdOpcion() != idOpcion) {
+            throw new IllegalArgumentException("La asociación de efecto no corresponde a la opción " + idOpcion + ".");
         }
-        efectos.add(efecto);
     }
 
     private OpcionTexto buscarTraduccion(Idioma idioma) {

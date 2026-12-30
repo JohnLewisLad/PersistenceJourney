@@ -1,5 +1,6 @@
 package es.dam.persistencejourney.model.entity;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -9,50 +10,57 @@ import java.util.List;
  */
 public class Historial {
 
-    private final List<Long> escenasVistas;
-    private final List<Long> opcionesElegidas;
+    /**
+     * Entrada del historial con la marca de tiempo UTC en que se produjo.
+     */
+    public record Entrada(long id, Instant fechaHora) {
+        public Entrada {
+            if (id <= 0) {
+                throw new IllegalArgumentException("El identificador debe ser positivo.");
+            }
+            if (fechaHora == null) {
+                throw new IllegalArgumentException("La marca de tiempo es obligatoria.");
+            }
+        }
+    }
+
+    private final List<Entrada> escenasVistas;
+    private final List<Entrada> opcionesElegidas;
 
     public Historial() {
         this(List.of(), List.of());
     }
 
-    public Historial(List<Long> escenasVistas, List<Long> opcionesElegidas) {
+    public Historial(List<Entrada> escenasVistas, List<Entrada> opcionesElegidas) {
         if (escenasVistas == null || opcionesElegidas == null) {
             throw new IllegalArgumentException("Las colecciones del historial son obligatorias.");
-        }
-
-        for (long idEscena : escenasVistas) {
-            validarId(idEscena, "El identificador de la escena debe ser positivo.");
-        }
-        for (long idOpcion : opcionesElegidas) {
-            validarId(idOpcion, "El identificador de la opción debe ser positivo.");
         }
 
         this.escenasVistas = new ArrayList<>(escenasVistas);
         this.opcionesElegidas = new ArrayList<>(opcionesElegidas);
     }
 
-    public List<Long> getEscenasVistas() {
+    public List<Entrada> getEscenasVistas() {
         return Collections.unmodifiableList(new ArrayList<>(escenasVistas));
     }
 
-    public List<Long> getOpcionesElegidas() {
+    public List<Entrada> getOpcionesElegidas() {
         return Collections.unmodifiableList(new ArrayList<>(opcionesElegidas));
     }
 
     public void registrarEscenaVista(long idEscena) {
-        validarId(idEscena, "El identificador de la escena debe ser positivo.");
-        escenasVistas.add(idEscena);
+        registrarEscenaVista(idEscena, Instant.now());
+    }
+
+    public void registrarEscenaVista(long idEscena, Instant fechaHora) {
+        escenasVistas.add(new Entrada(idEscena, fechaHora));
     }
 
     public void registrarOpcionElegida(long idOpcion) {
-        validarId(idOpcion, "El identificador de la opción debe ser positivo.");
-        opcionesElegidas.add(idOpcion);
+        registrarOpcionElegida(idOpcion, Instant.now());
     }
 
-    private void validarId(long id, String mensaje) {
-        if (id <= 0) {
-            throw new IllegalArgumentException(mensaje);
-        }
+    public void registrarOpcionElegida(long idOpcion, Instant fechaHora) {
+        opcionesElegidas.add(new Entrada(idOpcion, fechaHora));
     }
 }
